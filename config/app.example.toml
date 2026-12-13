@@ -1,0 +1,7 @@
+[app]
+name = "EvoForge"
+environment = "development"
+
+[logging]
+level = "INFO"
+directory = "logs"
