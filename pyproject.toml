@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "evoforge"
+version = "0.1.0"
+description = "A model-free, local-first development foundation"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "License decision pending owner approval; all rights reserved by default." }
+authors = [{ name = "EvoForge contributors" }]
+dependencies = []
+
+[project.scripts]
+evoforge = "evoforge.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
