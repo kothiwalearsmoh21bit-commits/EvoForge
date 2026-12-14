@@ -10,7 +10,7 @@ This is a clean-room implementation of the recovered Phase 0 plan. It is not a m
 
 - Milestone: 0.1
 - Version: 0.1.0
-- Maturity: implementation baseline; awaiting owner adoption and Windows qualification
+- Maturity: implementation baseline; CI-tested on Windows and Ubuntu with Python 3.12/3.13; awaiting owner adoption
 - License: decision pending; no permission to relicense or redistribute is implied
 
 ## Requirements
@@ -24,7 +24,7 @@ This is a clean-room implementation of the recovered Phase 0 plan. It is not a m
 python -m evoforge --version
 python -m evoforge --help
 python -m evoforge diagnostics
-python -m evoforge config --show
+python -m evoforge config
 ```
 
 Optional config path:
