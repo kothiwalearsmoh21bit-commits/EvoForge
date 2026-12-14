@@ -1,6 +1,6 @@
 # ADR-001: Initial foundation
 
-- Status: Proposed baseline for owner review
+- Status: Implemented baseline; owner adoption remains pending
 - Date: 2026-12-14
 
 ## Decision
