@@ -32,14 +32,44 @@ class ConfigTests(unittest.TestCase):
             with self.assertRaises(ConfigInvalidError):
                 load_config(path, environ={})
 
+    def test_unknown_section_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bad.toml"
+            path.write_text('[appp]\nname="typo"', encoding="utf-8")
+            with self.assertRaises(ConfigInvalidError):
+                load_config(path, environ={})
+
+    def test_unknown_key_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bad.toml"
+            path.write_text('[logging]\nlevle="INFO"', encoding="utf-8")
+            with self.assertRaises(ConfigInvalidError):
+                load_config(path, environ={})
+
+    def test_wrong_value_type_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "bad.toml"
+            path.write_text('[logging]\nlevel=5', encoding="utf-8")
+            with self.assertRaises(ConfigInvalidError):
+                load_config(path, environ={})
+
+    def test_empty_environment_override_rejected(self):
+        with self.assertRaises(ConfigInvalidError):
+            load_config(environ={"EVOFORGE_APP_NAME": "  "})
+
     def test_secret_redaction(self):
-        self.assertEqual(redact({"api_key": "x", "nested": {"password": "y"}}),
-                         {"api_key": "[REDACTED]", "nested": {"password": "[REDACTED]"}})
+        self.assertEqual(
+            redact({"api_key": "x", "nested": {"password": "y"}}),
+            {"api_key": "[REDACTED]", "nested": {"password": "[REDACTED]"}},
+        )
 
     def test_toml_and_environment_precedence(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "app.toml"
-            path.write_text('[app]\nname="From TOML"\n[logging]\nlevel="WARNING"', encoding="utf-8")
+            path.write_text(
+                '[app]\nname="From TOML"\n[logging]\nlevel="WARNING"',
+                encoding="utf-8",
+            )
             config = load_config(path, environ={"EVOFORGE_APP_NAME": "From ENV"})
             self.assertEqual(config.name, "From ENV")
             self.assertEqual(config.log_level, "WARNING")
