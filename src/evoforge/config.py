@@ -8,7 +8,15 @@ from typing import Any
 
 from evoforge.errors import ConfigInvalidError, ConfigNotFoundError
 
-_SECRET_FRAGMENTS = ("password", "passwd", "secret", "token", "api_key", "access_key", "private_key", "credential")
+_SECRET_FRAGMENTS = (
+    "password", "passwd", "secret", "token", "api_key",
+    "access_key", "private_key", "credential",
+)
+_ALLOWED_TOP_LEVEL = {"app", "logging"}
+_ALLOWED_KEYS = {
+    "app": {"name", "environment"},
+    "logging": {"level", "directory"},
+}
 
 
 @dataclass(frozen=True)
@@ -33,7 +41,7 @@ def _secret_key(key: str) -> bool:
 
 
 def redact(value: Any, key: str = "") -> Any:
-    """Recursively redact values whose field names look secret-bearing.
+    """Recursively redact likely secret-bearing structured fields.
 
     This is a best-effort structured-data filter, not a DLP system.
     """
@@ -46,12 +54,27 @@ def redact(value: Any, key: str = "") -> Any:
     return value
 
 
+def _validate_keys(raw: dict[str, Any]) -> None:
+    unknown_sections = set(raw) - _ALLOWED_TOP_LEVEL
+    if unknown_sections:
+        names = ", ".join(sorted(str(item) for item in unknown_sections))
+        raise ConfigInvalidError(f"Unknown configuration section(s): {names}.")
+    for section, allowed in _ALLOWED_KEYS.items():
+        values = raw.get(section, {})
+        if not isinstance(values, dict):
+            raise ConfigInvalidError(f"The [{section}] section must be a table.")
+        unknown = set(values) - allowed
+        if unknown:
+            names = ", ".join(sorted(str(item) for item in unknown))
+            raise ConfigInvalidError(f"Unknown key(s) in [{section}]: {names}.")
+
+
 def load_config(path: str | Path | None = None, environ: dict[str, str] | None = None) -> AppConfig:
     env = os.environ if environ is None else environ
     raw: dict[str, Any] = {}
 
     if path is not None:
-        config_path = Path(path)
+        config_path = Path(path).expanduser()
         if not config_path.is_file():
             raise ConfigNotFoundError(f"Configuration file not found: {config_path}")
         try:
@@ -60,10 +83,9 @@ def load_config(path: str | Path | None = None, environ: dict[str, str] | None =
         except (tomllib.TOMLDecodeError, OSError) as exc:
             raise ConfigInvalidError("Unable to parse configuration file.") from exc
 
+    _validate_keys(raw)
     app = raw.get("app", {})
     logging = raw.get("logging", {})
-    if not isinstance(app, dict) or not isinstance(logging, dict):
-        raise ConfigInvalidError("The [app] and [logging] sections must be tables.")
 
     values = {
         "name": app.get("name", "EvoForge"),
